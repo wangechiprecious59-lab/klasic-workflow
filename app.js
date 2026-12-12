@@ -2,7 +2,6 @@ let shopPin = localStorage.getItem("klasic_pin") || "1234";
 let currentUser = null;
 let activeOrderId = null;
 
-// Dynamic Departments & Staff stored in browser (editable in Admin Settings)
 let departments = JSON.parse(localStorage.getItem("klasic_depts")) || [
   "Front Desk",
   "Designer",
@@ -44,15 +43,14 @@ function saveAll() {
   localStorage.setItem("klasic_notifs", JSON.stringify(notifications));
 }
 
-// INITIALIZE DYNAMIC DROPDOWNS ON LOAD
 function refreshDynamicUI() {
-  // 1. Login Role Dropdown
   const loginRoleSelect = document.getElementById("staff-role");
-  loginRoleSelect.innerHTML = departments
-    .map(d => `<option value="${d}">Department: ${d}</option>`)
-    .join("");
+  if (loginRoleSelect) {
+    loginRoleSelect.innerHTML = departments
+      .map(d => `<option value="${d}">Department: ${d}</option>`)
+      .join("");
+  }
 
-  // 2. Settings New Staff Department Dropdown
   const newStaffDept = document.getElementById("new-staff-dept");
   if (newStaffDept) {
     newStaffDept.innerHTML = departments
@@ -60,7 +58,6 @@ function refreshDynamicUI() {
       .join("");
   }
 
-  // 3. Orders Board Status Filter
   const filterSelect = document.getElementById("filter-status");
   if (filterSelect) {
     let options = `<option value="ALL">All Statuses</option><option value="Pending">Pending</option>`;
@@ -73,7 +70,6 @@ function refreshDynamicUI() {
     filterSelect.innerHTML = options;
   }
 
-  // 4. New Walk-In Order Dynamic Department Assignments
   const assignBox = document.getElementById("dynamic-assignments");
   if (assignBox) {
     const workflowDepts = departments.filter(d => d !== "Front Desk" && d !== "Admin");
@@ -98,7 +94,6 @@ function refreshDynamicUI() {
 
 window.onload = refreshDynamicUI;
 
-// 1. STAFF LOGIN
 function loginStaff() {
   const name = document.getElementById("staff-name").value.trim();
   const role = document.getElementById("staff-role").value;
@@ -130,7 +125,6 @@ function logoutStaff() {
   document.getElementById("login-screen").classList.remove("hidden");
 }
 
-// 2. TAB NAVIGATION
 function switchTab(tabId, btn) {
   document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
   document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
@@ -139,7 +133,6 @@ function switchTab(tabId, btn) {
   refreshDynamicUI();
 }
 
-// 3. ADMIN SETTINGS: ADD / REMOVE DEPARTMENTS, STAFF & PIN
 function addDepartment() {
   const input = document.getElementById("new-dept-name");
   const dept = input.value.trim();
@@ -216,7 +209,6 @@ function renderSettingsLists() {
   }
 }
 
-// 4. CREATE NEW ORDER & NOTIFY ALL ASSIGNED DEPARTMENTS
 function createOrder() {
   const customer = document.getElementById("cust-name").value.trim();
   const item = document.getElementById("order-item").value.trim();
@@ -268,14 +260,12 @@ function createOrder() {
   switchTab("orders-tab", document.querySelector(".tab"));
 }
 
-// 5. RENDER ORDERS BOARD WITH DYNAMIC DEPARTMENT BUTTONS
 function renderOrders() {
   const grid = document.getElementById("orders-grid");
   const search = document.getElementById("search-orders").value.toLowerCase();
   const statusFilter = document.getElementById("filter-status").value;
 
   grid.innerHTML = "";
-
   const workflowDepts = departments.filter(d => d !== "Front Desk" && d !== "Admin");
 
   orders
@@ -283,8 +273,7 @@ function renderOrders() {
     .filter(o => o.customer.toLowerCase().includes(search) || o.item.toLowerCase().includes(search))
     .forEach(order => {
       const statusClass = order.status === "Done" ? "status-Done" : (order.status === "Pending" ? "status-Pending" : "");
-      
-      const deptButtons = workflowDepts.map(dept => 
+      const deptButtons = workflowDepts.map(dept =>
         `<button class="btn-stage" onclick="updateStatus('${order.id}', 'In Progress (${dept})')">→ ${dept}</button>`
       ).join("");
 
@@ -297,3 +286,16 @@ function renderOrders() {
         </div>
         <h3>${order.item}</h3>
         <p><strong>Customer:</strong> ${order.customer}</p>
+        <p><strong>Due Date:</strong> ${order.dueDate}</p>
+        <p><strong>Assigned:</strong> ${order.assignedSummary}</p>
+        <div class="card-actions">
+          ${deptButtons}
+          <button class="btn-done" onclick="updateStatus('${order.id}', 'Done')">Done ✔</button>
+          <button class="btn-chat" onclick="openOrderModal('${order.id}')">💬 Chat / Edit (${order.messages.length})</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+}
+
+function updateStatus(orderId, newStatus) {
