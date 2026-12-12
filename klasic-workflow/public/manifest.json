@@ -1,0 +1,10 @@
+{
+  "name": "Klasic Workflow",
+  "short_name": "Klasic",
+  "description": "Private order and production management for Klasic Uniwear",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8f6",
+  "theme_color": "#153f32",
+  "icons": []
+}
