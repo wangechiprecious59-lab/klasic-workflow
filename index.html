@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klasic Uniwear — Staff Workflow</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- PRIVATE STAFF LOGIN SCREEN -->
+  <div id="login-screen" class="login-overlay">
+    <div class="login-box">
+      <h2>Klasic Uniwear</h2>
+      <p>Private Staff Workflow System</p>
+      <input type="text" id="staff-name" placeholder="Enter your name (e.g., Jane)" />
+      <select id="staff-role">
+        <option value="Front Desk">Role: Front Desk (Order Intake)</option>
+        <option value="Designer">Role: Designer / Tailor</option>
+        <option value="Labeling">Role: Labeling & Packaging</option>
+        <option value="Admin">Role: Manager / Admin</option>
+      </select>
+      <input type="password" id="staff-pin" placeholder="Shop PIN (Default: 1234)" />
+      <button onclick="loginStaff()">Enter Workspace</button>
+      <small id="login-error" class="error-text"></small>
+    </div>
+  </div>
+
+  <!-- MAIN APP INTERFACE -->
+  <div id="app-container" class="hidden">
+    <header class="topbar">
+      <div>
+        <h1>Klasic Workflow</h1>
+        <span id="current-user-badge" class="badge"></span>
+      </div>
+      <div class="topbar-actions">
+        <button class="notif-btn" onclick="toggleNotifications()">
+          🔔 Alerts <span id="notif-count" class="notif-badge">0</span>
+        </button>
+        <button class="logout-btn" onclick="logoutStaff()">Switch Staff</button>
+      </div>
+    </header>
+
+    <!-- NOTIFICATION DROPDOWN -->
+    <div id="notif-panel" class="notif-panel hidden">
+      <div class="notif-header">
+        <strong>Your @Mentions & Alerts</strong>
+        <button onclick="clearNotifications()">Mark all read</button>
+      </div>
+      <ul id="notif-list"></ul>
+    </div>
+
+    <!-- MOBILE / DESKTOP NAVIGATION TABS -->
+    <nav class="tabs">
+      <button class="tab active" onclick="switchTab('orders-tab', this)">📋 Orders Board</button>
+      <button class="tab" onclick="switchTab('new-order-tab', this)">➕ New Walk-In Order</button>
+      <button class="tab" onclick="switchTab('team-chat-tab', this)">💬 Team Chat</button>
+    </nav>
+
+    <!-- TAB 1: ORDERS BOARD -->
+    <main id="orders-tab" class="tab-content active">
+      <div class="filter-bar">
+        <input type="text" id="search-orders" placeholder="Search customer or item..." onkeyup="renderOrders()" />
+        <select id="filter-status" onchange="renderOrders()">
+          <option value="ALL">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Ready for Labeling">Ready for Labeling</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+      <div id="orders-grid" class="orders-grid"></div>
+    </main>
+
+    <!-- TAB 2: PLACE NEW WALK-IN ORDER -->
+    <section id="new-order-tab" class="tab-content hidden">
+      <div class="form-card">
+        <h2>Place Walk-In Customer Order</h2>
+        <label>Customer Name & Phone</label>
+        <input type="text" id="cust-name" placeholder="e.g., Mary Wanjiku - 0712..." />
+
+        <label>Garment / Item Details</label>
+        <input type="text" id="order-item" placeholder="e.g., 2x Navy School Trousers (Size 32)" />
+
+        <label>Due Date</label>
+        <input type="date" id="order-due" />
+
+        <label>Assign & @Mention Designer</label>
+        <input type="text" id="assign-designer" placeholder="e.g., @John" />
+
+        <label>Assign & @Mention Labeling Staff</label>
+        <input type="text" id="assign-labeler" placeholder="e.g., @Grace" />
+
+        <label>Initial Order Notes</label>
+        <textarea id="order-notes" rows="3" placeholder="Measurements, fabric type, custom logo instructions..."></textarea>
+
+        <button class="primary-btn" onclick="createOrder()">Submit Order & Notify Team</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: GENERAL TEAM CHAT -->
+    <section id="team-chat-tab" class="tab-content hidden">
+      <div class="chat-box">
+        <h2>Shop Team Chat</h2>
+        <div id="team-messages" class="chat-messages"></div>
+        <div class="chat-input-row">
+          <input type="text" id="team-chat-input" placeholder="Message all staff (use @Name to tag)..." />
+          <button onclick="sendTeamMessage()">Send</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: EDIT ORDER & INDIVIDUAL ORDER CHAT -->
+  <div id="order-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">Order Details</h3>
+        <button onclick="closeModal()">✖</button>
+      </div>
+
+      <!-- EDITABLE ORDER FIELDS -->
+      <div class="edit-section">
+        <label>Item Description (Editable)</label>
+        <input type="text" id="edit-item" />
+        <label>Due Date</label>
+        <input type="date" id="edit-due" />
+        <label>Assigned Designer / Labeler</label>
+        <div class="row-2">
+          <input type="text" id="edit-designer" placeholder="Designer" />
+          <input type="text" id="edit-labeler" placeholder="Labeler" />
+        </div>
+        <button class="secondary-btn" onclick="saveOrderEdits()">Save Changes</button>
+      </div>
+
+      <hr />
+
+      <!-- INDIVIDUAL ORDER MESSAGING -->
+      <h4>Order Thread (Text about this item)</h4>
+      <div id="order-chat-messages" class="chat-messages small"></div>
+      <div class="chat-input-row">
+        <input type="text" id="order-chat-input" placeholder="Type update or @mention staff..." />
+        <button onclick="sendOrderMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
