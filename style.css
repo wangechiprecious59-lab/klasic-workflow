@@ -21,6 +21,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  z-index: 100;
 }
 
 .login-box {
@@ -110,6 +111,7 @@ button:hover { background: #1e40af; }
   border-radius: 0;
   padding: 1rem 1.25rem;
   border-bottom: 3px solid transparent;
+  white-space: nowrap;
 }
 .tab.active {
   color: #1d4ed8;
@@ -123,7 +125,7 @@ button:hover { background: #1e40af; }
 
 .orders-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 1rem;
 }
 
@@ -131,7 +133,7 @@ button:hover { background: #1e40af; }
   background: #fff;
   padding: 1.1rem;
   border-radius: 12px;
-  border-left: 6px solid #94a3b8;
+  border-left: 6px solid #3b82f6;
   box-shadow: 0 2px 6px rgba(0,0,0,0.05);
   display: flex;
   flex-direction: column;
@@ -139,8 +141,6 @@ button:hover { background: #1e40af; }
 }
 
 .status-Pending { border-left-color: #f59e0b; }
-.status-In-Progress { border-left-color: #3b82f6; }
-.status-Ready-for-Labeling { border-left-color: #8b5cf6; }
 .status-Done { border-left-color: #10b981; }
 
 .status-pill {
@@ -160,12 +160,11 @@ button:hover { background: #1e40af; }
   margin-top: 0.5rem;
 }
 .card-actions button { padding: 0.45rem 0.65rem; font-size: 0.8rem; }
-.btn-progress { background: #2563eb; }
-.btn-label { background: #7c3aed; }
+.btn-stage { background: #2563eb; }
 .btn-done { background: #059669; }
 .btn-chat { background: #475569; }
 
-/* FORM & CHAT */
+/* FORM, SETTINGS & CHAT */
 .form-card, .chat-box {
   background: #fff;
   padding: 1.5rem;
@@ -173,9 +172,58 @@ button:hover { background: #1e40af; }
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-width: 600px;
+  max-width: 650px;
   margin: 0 auto;
 }
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+.settings-grid .form-card { width: 100%; max-width: none; }
+
+.hint { font-size: 0.85rem; color: #64748b; }
+
+.manage-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.manage-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8fafc;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.delete-btn {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+}
+.delete-btn:hover { background: #fecaca; }
+
+.assignments-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: #f8fafc;
+  padding: 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.assign-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.assign-row small { font-weight: 600; color: #334155; }
 
 .chat-messages {
   height: 300px;
@@ -210,6 +258,7 @@ button:hover { background: #1e40af; }
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  z-index: 50;
 }
 .modal-content {
   background: #fff;
@@ -224,6 +273,4 @@ button:hover { background: #1e40af; }
   gap: 0.75rem;
 }
 .modal-header { display: flex; justify-content: space-between; align-items: center; }
-.row-2 { display: flex; gap: 0.5rem; }
-.row-2 input { flex: 1; }
 .secondary-btn { background: #0f172a; }
