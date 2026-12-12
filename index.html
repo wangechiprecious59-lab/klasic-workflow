@@ -14,12 +14,7 @@
       <h2>Klasic Uniwear</h2>
       <p>Private Staff Workflow System</p>
       <input type="text" id="staff-name" placeholder="Enter your name (e.g., Jane)" />
-      <select id="staff-role">
-        <option value="Front Desk">Role: Front Desk (Order Intake)</option>
-        <option value="Designer">Role: Designer / Tailor</option>
-        <option value="Labeling">Role: Labeling & Packaging</option>
-        <option value="Admin">Role: Manager / Admin</option>
-      </select>
+      <select id="staff-role"></select>
       <input type="password" id="staff-pin" placeholder="Shop PIN (Default: 1234)" />
       <button onclick="loginStaff()">Enter Workspace</button>
       <small id="login-error" class="error-text"></small>
@@ -55,19 +50,14 @@
       <button class="tab active" onclick="switchTab('orders-tab', this)">📋 Orders Board</button>
       <button class="tab" onclick="switchTab('new-order-tab', this)">➕ New Walk-In Order</button>
       <button class="tab" onclick="switchTab('team-chat-tab', this)">💬 Team Chat</button>
+      <button class="tab" onclick="switchTab('settings-tab', this)">⚙️ Admin Settings</button>
     </nav>
 
     <!-- TAB 1: ORDERS BOARD -->
     <main id="orders-tab" class="tab-content active">
       <div class="filter-bar">
         <input type="text" id="search-orders" placeholder="Search customer or item..." onkeyup="renderOrders()" />
-        <select id="filter-status" onchange="renderOrders()">
-          <option value="ALL">All Statuses</option>
-          <option value="Pending">Pending</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Ready for Labeling">Ready for Labeling</option>
-          <option value="Done">Done</option>
-        </select>
+        <select id="filter-status" onchange="renderOrders()"></select>
       </div>
       <div id="orders-grid" class="orders-grid"></div>
     </main>
@@ -85,11 +75,8 @@
         <label>Due Date</label>
         <input type="date" id="order-due" />
 
-        <label>Assign & @Mention Designer</label>
-        <input type="text" id="assign-designer" placeholder="e.g., @John" />
-
-        <label>Assign & @Mention Labeling Staff</label>
-        <input type="text" id="assign-labeler" placeholder="e.g., @Grace" />
+        <label>Assign Staff & Departments (Select or Type @Name)</label>
+        <div id="dynamic-assignments" class="assignments-box"></div>
 
         <label>Initial Order Notes</label>
         <textarea id="order-notes" rows="3" placeholder="Measurements, fabric type, custom logo instructions..."></textarea>
@@ -109,6 +96,44 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 4: ADMIN SETTINGS (DEPARTMENTS, STAFF & PIN) -->
+    <section id="settings-tab" class="tab-content hidden">
+      <div class="settings-grid">
+        
+        <!-- MANAGE DEPARTMENTS -->
+        <div class="form-card">
+          <h3>🏢 Manage Departments</h3>
+          <p class="hint">Add new workflow stages (e.g., Embroidery, Ironing, Quality Check).</p>
+          <div class="chat-input-row">
+            <input type="text" id="new-dept-name" placeholder="New department name..." />
+            <button onclick="addDepartment()">+ Add</button>
+          </div>
+          <ul id="dept-list" class="manage-list"></ul>
+        </div>
+
+        <!-- MANAGE STAFF MEMBERS -->
+        <div class="form-card">
+          <h3>👥 Manage Staff Directory</h3>
+          <p class="hint">Add staff so they appear in assignment dropdowns.</p>
+          <input type="text" id="new-staff-name" placeholder="Staff Name (e.g., Peter)" />
+          <select id="new-staff-dept"></select>
+          <button onclick="addStaffMember()">+ Add Staff Member</button>
+          <ul id="staff-list" class="manage-list"></ul>
+        </div>
+
+        <!-- SHOP SECURITY PIN -->
+        <div class="form-card">
+          <h3>🔒 Shop Access PIN</h3>
+          <p class="hint">Update the private PIN required for staff login.</p>
+          <div class="chat-input-row">
+            <input type="text" id="update-shop-pin" placeholder="New 4-digit PIN" />
+            <button onclick="changeShopPin()">Save PIN</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
   </div>
 
   <!-- MODAL: EDIT ORDER & INDIVIDUAL ORDER CHAT -->
@@ -125,11 +150,8 @@
         <input type="text" id="edit-item" />
         <label>Due Date</label>
         <input type="date" id="edit-due" />
-        <label>Assigned Designer / Labeler</label>
-        <div class="row-2">
-          <input type="text" id="edit-designer" placeholder="Designer" />
-          <input type="text" id="edit-labeler" placeholder="Labeler" />
-        </div>
+        <label>Assigned Team Notes</label>
+        <input type="text" id="edit-assigned" />
         <button class="secondary-btn" onclick="saveOrderEdits()">Save Changes</button>
       </div>
 
