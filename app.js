@@ -299,3 +299,128 @@ function renderOrders() {
 }
 
 function updateStatus(orderId, newStatus) {
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return;
+
+  order.status = newStatus;
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  order.messages.push({
+    sender: `${currentUser.name} (${currentUser.role})`,
+    text: `Updated status to: ${newStatus}`,
+    time
+  });
+
+  addNotification(`${order.id} (${order.item}) is now: ${newStatus} (Updated by ${currentUser.name})`);
+  saveAll();
+  renderOrders();
+}
+
+function openOrderModal(orderId) {
+  activeOrderId = orderId;
+  const order = orders.find(o => o.id === orderId);
+  document.getElementById("modal-title").innerText = `${order.id} — ${order.customer}`;
+  document.getElementById("edit-item").value = order.item;
+  document.getElementById("edit-due").value = order.dueDate;
+  document.getElementById("edit-assigned").value = order.assignedSummary;
+
+  renderOrderMessages(order);
+  document.getElementById("order-modal").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("order-modal").classList.add("hidden");
+  activeOrderId = null;
+}
+
+function saveOrderEdits() {
+  const order = orders.find(o => o.id === activeOrderId);
+  if (!order) return;
+
+  order.item = document.getElementById("edit-item").value.trim();
+  order.dueDate = document.getElementById("edit-due").value;
+  order.assignedSummary = document.getElementById("edit-assigned").value.trim();
+
+  saveAll();
+  renderOrders();
+  alert("Order details updated!");
+}
+
+function renderOrderMessages(order) {
+  const box = document.getElementById("order-chat-messages");
+  box.innerHTML = "";
+  order.messages.forEach(m => {
+    box.innerHTML += `<div class="msg-bubble"><div class="msg-meta"><strong>${m.sender}</strong> • ${m.time}</div><div>${m.text}</div></div>`;
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendOrderMessage() {
+  const input = document.getElementById("order-chat-input");
+  const text = input.value.trim();
+  if (!text || !activeOrderId) return;
+
+  const order = orders.find(o => o.id === activeOrderId);
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  order.messages.push({ sender: currentUser.name, text, time });
+
+  if (text.includes("@")) {
+    addNotification(`${currentUser.name} mentioned someone on ${order.id}: "${text}"`);
+  }
+
+  input.value = "";
+  saveAll();
+  renderOrderMessages(order);
+  renderOrders();
+}
+
+function renderTeamChat() {
+  const box = document.getElementById("team-messages");
+  box.innerHTML = "";
+  teamMessages.forEach(m => {
+    box.innerHTML += `<div class="msg-bubble"><div class="msg-meta"><strong>${m.sender}</strong> • ${m.time}</div><div>${m.text}</div></div>`;
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendTeamMessage() {
+  const input = document.getElementById("team-chat-input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  teamMessages.push({ sender: `${currentUser.name} (${currentUser.role})`, text, time });
+
+  if (text.includes("@")) {
+    addNotification(`Team Chat mention from ${currentUser.name}: "${text}"`);
+  }
+
+  input.value = "";
+  saveAll();
+  renderTeamChat();
+}
+
+function addNotification(text) {
+  notifications.unshift({ text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+  saveAll();
+  renderNotifications();
+}
+
+function renderNotifications() {
+  document.getElementById("notif-count").innerText = notifications.length;
+  const list = document.getElementById("notif-list");
+  list.innerHTML = notifications.length
+    ? notifications.map(n => `<li><strong>${n.time}:</strong> ${n.text}</li>`).join("")
+    : "<li>No new alerts</li>";
+}
+
+function toggleNotifications() {
+  document.getElementById("notif-panel").classList.toggle("hidden");
+}
+
+function clearNotifications() {
+  notifications = [];
+  saveAll();
+  renderNotifications();
+}
