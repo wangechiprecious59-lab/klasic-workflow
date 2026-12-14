@@ -1,6 +1,6 @@
 const firebaseConfig = {
   apiKey: "AIzaSyAwjMGwId37Lx-6Gd_dyagKavQ6VQnPZ24",
-  authDomain: "https://firebaseapp.com",
+  authDomain: "klasic-workflow.firebaseapp.com",
   projectId: "klasic-workflow",
   storageBucket: "klasic-workflow.firebasestorage.app",
   messagingSenderId: "388360695127",
