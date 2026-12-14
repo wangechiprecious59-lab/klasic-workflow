@@ -9,15 +9,18 @@
 </head>
 <body>
 
-
   <!-- PRIVATE STAFF LOGIN SCREEN -->
   <div id="login-screen" class="login-overlay">
     <div class="login-box">
       <h2>Klasic Uniwear</h2>
       <p>Private Staff Workflow System</p>
-      <input type="text" id="staff-name" placeholder="Enter your name (e.g., Jane)" />
-      <select id="staff-role"></select>
-      <input type="password" id="staff-pin" placeholder="Shop PIN (Default: 1234)" />
+      
+      <label style="font-size:0.85rem; font-weight:600; color:#475569;">Select Your Name:</label>
+      <select id="staff-login-select">
+        <option value="Precious|Admin">Precious — (Admin)</option>
+      </select>
+
+      <input type="password" id="staff-pin" placeholder="Enter PIN (Staff: 1234)" />
       <button onclick="loginStaff()">Enter Workspace</button>
       <small id="login-error" class="error-text"></small>
     </div>
@@ -32,7 +35,7 @@
       </div>
       <div class="topbar-actions">
         <button class="notif-btn" onclick="toggleNotifications()">
-          🔔 Alerts <span id="notif-count" class="notif-badge">0</span>
+          Alerts <span id="notif-count" class="notif-badge">0</span>
         </button>
         <button class="logout-btn" onclick="logoutStaff()">Switch Staff</button>
       </div>
@@ -49,10 +52,10 @@
 
     <!-- MOBILE / DESKTOP NAVIGATION TABS -->
     <nav class="tabs">
-      <button class="tab active" onclick="switchTab('orders-tab', this)">📋 Orders Board</button>
-      <button class="tab" onclick="switchTab('new-order-tab', this)">➕ New Walk-In Order</button>
-      <button class="tab" onclick="switchTab('team-chat-tab', this)">💬 Team Chat</button>
-      <button class="tab" onclick="switchTab('settings-tab', this)">⚙️ Admin Settings</button>
+      <button class="tab active" onclick="switchTab('orders-tab', this)">Orders Board</button>
+      <button class="tab" onclick="switchTab('new-order-tab', this)">+ New Walk-In Order</button>
+      <button class="tab" onclick="switchTab('team-chat-tab', this)">Team Chat</button>
+      <button id="admin-tab-btn" class="tab hidden" onclick="switchTab('settings-tab', this)">Admin Settings</button>
     </nav>
 
     <!-- TAB 1: ORDERS BOARD -->
@@ -60,6 +63,9 @@
       <div class="filter-bar">
         <input type="text" id="search-orders" placeholder="Search customer or item..." onkeyup="renderOrders()" />
         <select id="filter-status" onchange="renderOrders()"></select>
+        <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.9rem; background:#fff; padding:0.5rem 0.75rem; border-radius:8px; border:1px solid #cbd5e1;">
+          <input type="checkbox" id="filter-mine" onchange="renderOrders()" /> My Orders Only
+        </label>
       </div>
       <div id="orders-grid" class="orders-grid"></div>
     </main>
@@ -77,7 +83,7 @@
         <label>Due Date</label>
         <input type="date" id="order-due" />
 
-        <label>Assign Staff & Departments (Select or Type @Name)</label>
+        <label>Assign Staff & Departments</label>
         <div id="dynamic-assignments" class="assignments-box"></div>
 
         <label>Initial Order Notes</label>
@@ -99,14 +105,14 @@
       </div>
     </section>
 
-    <!-- TAB 4: ADMIN SETTINGS (DEPARTMENTS, STAFF & PIN) -->
+    <!-- TAB 4: PRECIOUS-ONLY ADMIN SETTINGS -->
     <section id="settings-tab" class="tab-content hidden">
       <div class="settings-grid">
         
         <!-- MANAGE DEPARTMENTS -->
         <div class="form-card">
-          <h3>🏢 Manage Departments</h3>
-          <p class="hint">Add new workflow stages (e.g., Embroidery, Ironing, Quality Check).</p>
+          <h3>Manage Departments</h3>
+          <p class="hint">Add workflow stages (e.g., Printing, Pullover, Embroidery, Ironing).</p>
           <div class="chat-input-row">
             <input type="text" id="new-dept-name" placeholder="New department name..." />
             <button onclick="addDepartment()">+ Add</button>
@@ -114,23 +120,27 @@
           <ul id="dept-list" class="manage-list"></ul>
         </div>
 
-        <!-- MANAGE STAFF MEMBERS -->
+        <!-- MANAGE STAFF DIRECTORY -->
         <div class="form-card">
-          <h3>👥 Manage Staff Directory</h3>
-          <p class="hint">Add staff so they appear in assignment dropdowns.</p>
-          <input type="text" id="new-staff-name" placeholder="Staff Name (e.g., Peter)" />
+          <h3>Manage Staff Directory</h3>
+          <p class="hint">Add staff so they appear on the login screen and order assignments.</p>
+          <input type="text" id="new-staff-name" placeholder="Staff Name (e.g., Njeri)" />
           <select id="new-staff-dept"></select>
           <button onclick="addStaffMember()">+ Add Staff Member</button>
           <ul id="staff-list" class="manage-list"></ul>
         </div>
 
-        <!-- SHOP SECURITY PIN -->
+        <!-- SECURITY & ADMIN PASSWORD -->
         <div class="form-card">
-          <h3>🔒 Shop Access PIN</h3>
-          <p class="hint">Update the private PIN required for staff login.</p>
+          <h3>Security & Admin Access</h3>
+          <p class="hint">Staff PIN is for regular staff. Admin Password is strictly for Precious.</p>
           <div class="chat-input-row">
-            <input type="text" id="update-shop-pin" placeholder="New 4-digit PIN" />
-            <button onclick="changeShopPin()">Save PIN</button>
+            <input type="text" id="update-shop-pin" placeholder="New Staff PIN (Default: 1234)" />
+            <button onclick="changeShopPin()">Save Staff PIN</button>
+          </div>
+          <div class="chat-input-row" style="margin-top:0.5rem;">
+            <input type="text" id="update-admin-pin" placeholder="New Precious Password (Default: admin123)" />
+            <button style="background:#0f172a;" onclick="changeAdminPin()">Save Admin Pass</button>
           </div>
         </div>
 
@@ -143,7 +153,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="modal-title">Order Details</h3>
-        <button onclick="closeModal()">✖</button>
+        <button onclick="closeModal()">X</button>
       </div>
 
       <!-- EDITABLE ORDER FIELDS -->
@@ -152,7 +162,7 @@
         <input type="text" id="edit-item" />
         <label>Due Date</label>
         <input type="date" id="edit-due" />
-        <label>Assigned Team Notes</label>
+        <label>Assigned Team</label>
         <input type="text" id="edit-assigned" />
         <button class="secondary-btn" onclick="saveOrderEdits()">Save Changes</button>
       </div>
@@ -168,8 +178,11 @@
       </div>
     </div>
   </div>
+
+  <!-- FIREBASE REAL-TIME SYNC SCRIPTS -->
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
   <script src="app.js"></script>
-    <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
