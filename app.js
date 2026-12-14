@@ -1,54 +1,83 @@
-let shopPin = localStorage.getItem("klasic_pin") || "1234";
+const firebaseConfig = {
+  apiKey: "AIzaSyAwjMGwId37Lx-6Gd_dyagKavQ6VQnPZ24",
+  authDomain: "https://firebaseapp.com",
+  projectId: "klasic-workflow",
+  storageBucket: "klasic-workflow.firebasestorage.app",
+  messagingSenderId: "388360695127",
+  appId: "1:388360695127:web:8155ee7d5e8c8415772212",
+  measurementId: "G-W4BDWTFSCL"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const shopDocRef = db.collection("klasic_shops").doc("main_shop");
+
+let shopPin = "1234";
+let adminPin = "admin123";
 let currentUser = null;
 let activeOrderId = null;
 
-let departments = JSON.parse(localStorage.getItem("klasic_depts")) || [
-  "Front Desk",
-  "Designer",
-  "Labeling",
-  "Admin"
-];
-
-let staffDirectory = JSON.parse(localStorage.getItem("klasic_staff")) || [
+let departments = ["Front Desk", "Designer", "Labeling", "Admin"];
+let staffDirectory = [
+  { name: "Precious", dept: "Admin" },
   { name: "John", dept: "Designer" },
   { name: "Grace", dept: "Labeling" }
 ];
-
-let orders = JSON.parse(localStorage.getItem("klasic_orders")) || [
-  {
-    id: "ORD-101",
-    customer: "David Kamau (0722000111)",
-    item: "1x Grey School Trouser (Custom Length)",
-    dueDate: "2026-12-15",
-    assignedSummary: "Designer: @John | Labeling: @Grace",
-    status: "In Progress (Designer)",
-    messages: [
-      { sender: "Front Desk", text: "Customer needs slim fit. @John @Grace please note.", time: "10:15 AM" }
-    ]
-  }
-];
-
-let teamMessages = JSON.parse(localStorage.getItem("klasic_team_chat")) || [
-  { sender: "Admin", text: "Welcome to Klasic Uniwear Workflow! Tag staff using @Name.", time: "08:00 AM" }
-];
-
-let notifications = JSON.parse(localStorage.getItem("klasic_notifs")) || [];
+let orders = [];
+let teamMessages = [];
+let notifications = [];
 
 function saveAll() {
-  localStorage.setItem("klasic_pin", shopPin);
-  localStorage.setItem("klasic_depts", JSON.stringify(departments));
-  localStorage.setItem("klasic_staff", JSON.stringify(staffDirectory));
-  localStorage.setItem("klasic_orders", JSON.stringify(orders));
-  localStorage.setItem("klasic_team_chat", JSON.stringify(teamMessages));
-  localStorage.setItem("klasic_notifs", JSON.stringify(notifications));
+  shopDocRef.set({
+    shopPin,
+    adminPin,
+    departments,
+    staffDirectory,
+    orders,
+    teamMessages,
+    notifications
+  }, { merge: true }).catch(err => console.error("Firebase Sync Error:", err));
 }
 
+shopDocRef.onSnapshot((doc) => {
+  if (doc.exists) {
+    const data = doc.data();
+    shopPin = data.shopPin || "1234";
+    adminPin = data.adminPin || "admin123";
+    departments = data.departments || ["Front Desk", "Designer", "Labeling", "Admin"];
+    staffDirectory = data.staffDirectory || [{ name: "Precious", dept: "Admin" }];
+    
+    if (!staffDirectory.some(s => s.name.toLowerCase() === "precious")) {
+      staffDirectory.unshift({ name: "Precious", dept: "Admin" });
+    }
+
+    orders = data.orders || [];
+    teamMessages = data.teamMessages || [];
+    notifications = data.notifications || [];
+  } else {
+    saveAll();
+  }
+
+  refreshDynamicUI();
+  if (currentUser) {
+    renderOrders();
+    renderTeamChat();
+    renderNotifications();
+    if (activeOrderId) {
+      const activeOrder = orders.find(o => o.id === activeOrderId);
+      if (activeOrder) renderOrderMessages(activeOrder);
+    }
+  }
+});
+
 function refreshDynamicUI() {
-  const loginRoleSelect = document.getElementById("staff-role");
-  if (loginRoleSelect) {
-    loginRoleSelect.innerHTML = departments
-      .map(d => `<option value="${d}">Department: ${d}</option>`)
+  const loginSelect = document.getElementById("staff-login-select");
+  if (loginSelect) {
+    const prevVal = loginSelect.value;
+    loginSelect.innerHTML = staffDirectory
+      .map(s => `<option value="${s.name}|${s.dept}">${s.name} — (${s.dept})</option>`)
       .join("");
+    if (prevVal) loginSelect.value = prevVal;
   }
 
   const newStaffDept = document.getElementById("new-staff-dept");
@@ -60,6 +89,7 @@ function refreshDynamicUI() {
 
   const filterSelect = document.getElementById("filter-status");
   if (filterSelect) {
+    const prevFilter = filterSelect.value;
     let options = `<option value="ALL">All Statuses</option><option value="Pending">Pending</option>`;
     departments
       .filter(d => d !== "Front Desk" && d !== "Admin")
@@ -68,6 +98,7 @@ function refreshDynamicUI() {
       });
     options += `<option value="Done">Done</option>`;
     filterSelect.innerHTML = options;
+    if (prevFilter) filterSelect.value = prevFilter;
   }
 
   const assignBox = document.getElementById("dynamic-assignments");
@@ -95,23 +126,44 @@ function refreshDynamicUI() {
 window.onload = refreshDynamicUI;
 
 function loginStaff() {
-  const name = document.getElementById("staff-name").value.trim();
-  const role = document.getElementById("staff-role").value;
-  const pin = document.getElementById("staff-pin").value.trim();
+  const selectedVal = document.getElementById("staff-login-select").value;
+  const enteredPin = document.getElementById("staff-pin").value.trim();
 
-  if (!name) {
-    document.getElementById("login-error").innerText = "Please enter your name.";
-    return;
-  }
-  if (pin !== shopPin) {
-    document.getElementById("login-error").innerText = "Incorrect Shop PIN.";
+  if (!selectedVal) {
+    document.getElementById("login-error").innerText = "Please select your name.";
     return;
   }
 
-  currentUser = { name, role };
+  const [name, role] = selectedVal.split("|");
+  const isAdminUser = (name.toLowerCase() === "precious" || role === "Admin");
+
+  if (isAdminUser) {
+    if (enteredPin !== adminPin) {
+      document.getElementById("login-error").innerText = "Incorrect Admin Password for Precious.";
+      return;
+    }
+  } else {
+    if (enteredPin !== shopPin) {
+      document.getElementById("login-error").innerText = "Incorrect Staff PIN.";
+      return;
+    }
+  }
+
+  currentUser = { name, role, isAdmin: isAdminUser };
+  document.getElementById("login-error").innerText = "";
+  document.getElementById("staff-pin").value = "";
   document.getElementById("login-screen").classList.add("hidden");
   document.getElementById("app-container").classList.remove("hidden");
   document.getElementById("current-user-badge").innerText = `${name} (${role})`;
+
+  const adminTabBtn = document.getElementById("admin-tab-btn");
+  if (adminTabBtn) {
+    if (currentUser.isAdmin) {
+      adminTabBtn.classList.remove("hidden");
+    } else {
+      adminTabBtn.classList.add("hidden");
+    }
+  }
 
   refreshDynamicUI();
   renderOrders();
@@ -123,17 +175,23 @@ function logoutStaff() {
   currentUser = null;
   document.getElementById("app-container").classList.add("hidden");
   document.getElementById("login-screen").classList.remove("hidden");
+  switchTab("orders-tab", document.querySelector(".tab"));
 }
 
 function switchTab(tabId, btn) {
+  if (tabId === "settings-tab" && (!currentUser || !currentUser.isAdmin)) {
+    alert("Access Denied: Only Precious (Admin) can open Admin Settings.");
+    return;
+  }
   document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
   document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
   document.getElementById(tabId).classList.remove("hidden");
-  btn.classList.add("active");
+  if (btn) btn.classList.add("active");
   refreshDynamicUI();
 }
 
 function addDepartment() {
+  if (!currentUser || !currentUser.isAdmin) return;
   const input = document.getElementById("new-dept-name");
   const dept = input.value.trim();
   if (!dept) return;
@@ -144,19 +202,16 @@ function addDepartment() {
   departments.push(dept);
   input.value = "";
   saveAll();
-  refreshDynamicUI();
-  renderOrders();
 }
 
 function removeDepartment(dept) {
-  if (departments.length <= 1) return;
+  if (!currentUser || !currentUser.isAdmin || departments.length <= 1) return;
   departments = departments.filter(d => d !== dept);
   saveAll();
-  refreshDynamicUI();
-  renderOrders();
 }
 
 function addStaffMember() {
+  if (!currentUser || !currentUser.isAdmin) return;
   const nameInput = document.getElementById("new-staff-name");
   const deptSelect = document.getElementById("new-staff-dept");
   const name = nameInput.value.trim();
@@ -166,25 +221,42 @@ function addStaffMember() {
   staffDirectory.push({ name, dept });
   nameInput.value = "";
   saveAll();
-  refreshDynamicUI();
 }
 
 function removeStaffMember(index) {
+  if (!currentUser || !currentUser.isAdmin) return;
+  if (staffDirectory[index].name.toLowerCase() === "precious") {
+    alert("Precious is the primary Admin and cannot be removed.");
+    return;
+  }
   staffDirectory.splice(index, 1);
   saveAll();
-  refreshDynamicUI();
 }
 
 function changeShopPin() {
+  if (!currentUser || !currentUser.isAdmin) return;
   const newPin = document.getElementById("update-shop-pin").value.trim();
   if (newPin.length < 4) {
-    alert("Please enter at least 4 digits/characters for the PIN.");
+    alert("Please enter at least 4 characters for the Staff PIN.");
     return;
   }
   shopPin = newPin;
   document.getElementById("update-shop-pin").value = "";
   saveAll();
-  alert("Shop PIN updated successfully!");
+  alert("Staff PIN updated across all devices!");
+}
+
+function changeAdminPin() {
+  if (!currentUser || !currentUser.isAdmin) return;
+  const newAdminPin = document.getElementById("update-admin-pin").value.trim();
+  if (newAdminPin.length < 4) {
+    alert("Please enter at least 4 characters for your Admin Password.");
+    return;
+  }
+  adminPin = newAdminPin;
+  document.getElementById("update-admin-pin").value = "";
+  saveAll();
+  alert("Precious Admin Password updated!");
 }
 
 function renderSettingsLists() {
@@ -203,7 +275,7 @@ function renderSettingsLists() {
     staffList.innerHTML = staffDirectory.map((s, idx) => `
       <li>
         <span><strong>@${s.name}</strong> — ${s.dept}</span>
-        <button class="delete-btn" onclick="removeStaffMember(${idx})">Remove</button>
+        ${s.name.toLowerCase() === "precious" ? "<small>Owner / Admin</small>" : `<button class="delete-btn" onclick="removeStaffMember(${idx})">Remove</button>`}
       </li>
     `).join("");
   }
@@ -228,6 +300,7 @@ function createOrder() {
   });
 
   const assignedSummary = assignedParts.length ? assignedParts.join(" | ") : "Unassigned";
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const newOrder = {
     id: "ORD-" + Math.floor(100 + Math.random() * 900),
@@ -236,191 +309,3 @@ function createOrder() {
     dueDate,
     assignedSummary,
     status: "Pending",
-    messages: [
-      {
-        sender: currentUser.name,
-        text: `Order placed! Assigned → ${assignedSummary}. Notes: ${notes || "None"}`,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      }
-    ]
-  };
-
-  orders.unshift(newOrder);
-
-  if (assignedParts.length) {
-    addNotification(`New Order ${newOrder.id} (${item}) placed! Notified: ${assignedSummary}`);
-  }
-
-  saveAll();
-  renderOrders();
-
-  document.getElementById("cust-name").value = "";
-  document.getElementById("order-item").value = "";
-  document.getElementById("order-notes").value = "";
-  switchTab("orders-tab", document.querySelector(".tab"));
-}
-
-function renderOrders() {
-  const grid = document.getElementById("orders-grid");
-  const search = document.getElementById("search-orders").value.toLowerCase();
-  const statusFilter = document.getElementById("filter-status").value;
-
-  grid.innerHTML = "";
-  const workflowDepts = departments.filter(d => d !== "Front Desk" && d !== "Admin");
-
-  orders
-    .filter(o => (statusFilter === "ALL" || o.status === statusFilter))
-    .filter(o => o.customer.toLowerCase().includes(search) || o.item.toLowerCase().includes(search))
-    .forEach(order => {
-      const statusClass = order.status === "Done" ? "status-Done" : (order.status === "Pending" ? "status-Pending" : "");
-      const deptButtons = workflowDepts.map(dept =>
-        `<button class="btn-stage" onclick="updateStatus('${order.id}', 'In Progress (${dept})')">→ ${dept}</button>`
-      ).join("");
-
-      const card = document.createElement("div");
-      card.className = `order-card ${statusClass}`;
-      card.innerHTML = `
-        <div style="display:flex; justify-content:space-between;">
-          <strong>${order.id}</strong>
-          <span class="status-pill">${order.status}</span>
-        </div>
-        <h3>${order.item}</h3>
-        <p><strong>Customer:</strong> ${order.customer}</p>
-        <p><strong>Due Date:</strong> ${order.dueDate}</p>
-        <p><strong>Assigned:</strong> ${order.assignedSummary}</p>
-        <div class="card-actions">
-          ${deptButtons}
-          <button class="btn-done" onclick="updateStatus('${order.id}', 'Done')">Done ✔</button>
-          <button class="btn-chat" onclick="openOrderModal('${order.id}')">💬 Chat / Edit (${order.messages.length})</button>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-}
-
-function updateStatus(orderId, newStatus) {
-  const order = orders.find(o => o.id === orderId);
-  if (!order) return;
-
-  order.status = newStatus;
-  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  order.messages.push({
-    sender: `${currentUser.name} (${currentUser.role})`,
-    text: `Updated status to: ${newStatus}`,
-    time
-  });
-
-  addNotification(`${order.id} (${order.item}) is now: ${newStatus} (Updated by ${currentUser.name})`);
-  saveAll();
-  renderOrders();
-}
-
-function openOrderModal(orderId) {
-  activeOrderId = orderId;
-  const order = orders.find(o => o.id === orderId);
-  document.getElementById("modal-title").innerText = `${order.id} — ${order.customer}`;
-  document.getElementById("edit-item").value = order.item;
-  document.getElementById("edit-due").value = order.dueDate;
-  document.getElementById("edit-assigned").value = order.assignedSummary;
-
-  renderOrderMessages(order);
-  document.getElementById("order-modal").classList.remove("hidden");
-}
-
-function closeModal() {
-  document.getElementById("order-modal").classList.add("hidden");
-  activeOrderId = null;
-}
-
-function saveOrderEdits() {
-  const order = orders.find(o => o.id === activeOrderId);
-  if (!order) return;
-
-  order.item = document.getElementById("edit-item").value.trim();
-  order.dueDate = document.getElementById("edit-due").value;
-  order.assignedSummary = document.getElementById("edit-assigned").value.trim();
-
-  saveAll();
-  renderOrders();
-  alert("Order details updated!");
-}
-
-function renderOrderMessages(order) {
-  const box = document.getElementById("order-chat-messages");
-  box.innerHTML = "";
-  order.messages.forEach(m => {
-    box.innerHTML += `<div class="msg-bubble"><div class="msg-meta"><strong>${m.sender}</strong> • ${m.time}</div><div>${m.text}</div></div>`;
-  });
-  box.scrollTop = box.scrollHeight;
-}
-
-function sendOrderMessage() {
-  const input = document.getElementById("order-chat-input");
-  const text = input.value.trim();
-  if (!text || !activeOrderId) return;
-
-  const order = orders.find(o => o.id === activeOrderId);
-  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  order.messages.push({ sender: currentUser.name, text, time });
-
-  if (text.includes("@")) {
-    addNotification(`${currentUser.name} mentioned someone on ${order.id}: "${text}"`);
-  }
-
-  input.value = "";
-  saveAll();
-  renderOrderMessages(order);
-  renderOrders();
-}
-
-function renderTeamChat() {
-  const box = document.getElementById("team-messages");
-  box.innerHTML = "";
-  teamMessages.forEach(m => {
-    box.innerHTML += `<div class="msg-bubble"><div class="msg-meta"><strong>${m.sender}</strong> • ${m.time}</div><div>${m.text}</div></div>`;
-  });
-  box.scrollTop = box.scrollHeight;
-}
-
-function sendTeamMessage() {
-  const input = document.getElementById("team-chat-input");
-  const text = input.value.trim();
-  if (!text) return;
-
-  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  teamMessages.push({ sender: `${currentUser.name} (${currentUser.role})`, text, time });
-
-  if (text.includes("@")) {
-    addNotification(`Team Chat mention from ${currentUser.name}: "${text}"`);
-  }
-
-  input.value = "";
-  saveAll();
-  renderTeamChat();
-}
-
-function addNotification(text) {
-  notifications.unshift({ text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-  saveAll();
-  renderNotifications();
-}
-
-function renderNotifications() {
-  document.getElementById("notif-count").innerText = notifications.length;
-  const list = document.getElementById("notif-list");
-  list.innerHTML = notifications.length
-    ? notifications.map(n => `<li><strong>${n.time}:</strong> ${n.text}</li>`).join("")
-    : "<li>No new alerts</li>";
-}
-
-function toggleNotifications() {
-  document.getElementById("notif-panel").classList.toggle("hidden");
-}
-
-function clearNotifications() {
-  notifications = [];
-  saveAll();
-  renderNotifications();
-}
