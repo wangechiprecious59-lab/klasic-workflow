@@ -309,3 +309,185 @@ function createOrder() {
     dueDate,
     assignedSummary,
     status: "Pending",
+    messages: [
+      {
+        sender: currentUser.name,
+        text: `Order placed! Assigned -> ${assignedSummary}. Notes: ${notes || "None"}`,
+        time: timeStr
+      }
+    ]
+  };
+
+  orders.unshift(newOrder);
+
+  if (assignedParts.length) {
+    addNotification(`New Order ${newOrder.id} (${item}) placed! Notified: ${assignedSummary}`);
+  }
+
+  saveAll();
+
+  document.getElementById("cust-name").value = "";
+  document.getElementById("order-item").value = "";
+  document.getElementById("order-notes").value = "";
+  switchTab("orders-tab", document.querySelector(".tab"));
+}
+
+function renderOrders() {
+  const grid = document.getElementById("orders-grid");
+  const search = document.getElementById("search-orders").value.toLowerCase();
+  const statusFilter = document.getElementById("filter-status").value;
+  const mineOnly = document.getElementById("filter-mine") && document.getElementById("filter-mine").checked;
+
+  grid.innerHTML = "";
+  const workflowDepts = departments.filter(d => d !== "Front Desk" && d !== "Admin");
+
+  orders
+    .filter(o => (statusFilter === "ALL" || o.status === statusFilter))
+    .filter(o => !mineOnly || (currentUser && o.assignedSummary.toLowerCase().includes("@" + currentUser.name.toLowerCase())))
+    .filter(o => o.customer.toLowerCase().includes(search) || o.item.toLowerCase().includes(search))
+    .forEach(order => {
+      const statusClass = order.status === "Done" ? "status-Done" : (order.status === "Pending" ? "status-Pending" : "");
+      const deptButtons = workflowDepts.map(dept =>
+        `<button class="btn-stage" onclick="updateStatus('${order.id}', 'In Progress (${dept})')">-> ${dept}</button>`
+      ).join("");
+
+      const card = document.createElement("div");
+      card.className = `order-card ${statusClass}`;
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between;">
+          <strong>${order.id}</strong>
+          <span class="status-pill">${order.status}</span>
+        </div>
+        <h3>${order.item}</h3>
+        <p><strong>Customer:</strong> ${order.customer}</p>
+        <p><strong>Due Date:</strong> ${order.dueDate}</p>
+        <p><strong>Assigned:</strong> ${order.assignedSummary}</p>
+        <div class="card-actions">
+          ${deptButtons}
+          <button class="btn-done" onclick="updateStatus('${order.id}', 'Done')">Done</button>
+          <button class="btn-chat" onclick="openOrderModal('${order.id}')">Chat / Edit (${order.messages.length})</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+}
+
+function updateStatus(orderId, newStatus) {
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return;
+
+  order.status = newStatus;
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  order.messages.push({
+    sender: `${currentUser.name} (${currentUser.role})`,
+    text: `Updated status to: ${newStatus}`,
+    time: timeStr
+  });
+
+  addNotification(`${order.id} (${order.item}) is now: ${newStatus} (Updated by ${currentUser.name})`);
+  saveAll();
+}
+
+function openOrderModal(orderId) {
+  activeOrderId = orderId;
+  const order = orders.find(o => o.id === orderId);
+  document.getElementById("modal-title").innerText = `${order.id} — ${order.customer}`;
+  document.getElementById("edit-item").value = order.item;
+  document.getElementById("edit-due").value = order.dueDate;
+  document.getElementById("edit-assigned").value = order.assignedSummary;
+
+  renderOrderMessages(order);
+  document.getElementById("order-modal").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("order-modal").classList.add("hidden");
+  activeOrderId = null;
+}
+
+function saveOrderEdits() {
+  const order = orders.find(o => o.id === activeOrderId);
+  if (!order) return;
+
+  order.item = document.getElementById("edit-item").value.trim();
+  order.dueDate = document.getElementById("edit-due").value;
+  order.assignedSummary = document.getElementById("edit-assigned").value.trim();
+
+  saveAll();
+  alert("Order details updated across all devices!");
+}
+
+function renderOrderMessages(order) {
+  const box = document.getElementById("order-chat-messages");
+  box.innerHTML = "";
+  order.messages.forEach(m => {
+    box.innerHTML += `<div class="msg-bubble"><div class="msg-meta"><strong>${m.sender}</strong> • ${m.time}</div><div>${m.text}</div></div>`;
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendOrderMessage() {
+  const input = document.getElementById("order-chat-input");
+  const text = input.value.trim();
+  if (!text || !activeOrderId) return;
+
+  const order = orders.find(o => o.id === activeOrderId);
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  order.messages.push({ sender: currentUser.name, text, time: timeStr });
+
+  if (text.includes("@")) {
+    addNotification(`${currentUser.name} mentioned someone on ${order.id}: "${text}"`);
+  }
+
+  input.value = "";
+  saveAll();
+}
+
+function renderTeamChat() {
+  const box = document.getElementById("team-messages");
+  box.innerHTML = "";
+  teamMessages.forEach(m => {
+    box.innerHTML += `<div class="msg-bubble"><div class="msg-meta"><strong>${m.sender}</strong> • ${m.time}</div><div>${m.text}</div></div>`;
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendTeamMessage() {
+  const input = document.getElementById("team-chat-input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  teamMessages.push({ sender: `${currentUser.name} (${currentUser.role})`, text, time: timeStr });
+
+  if (text.includes("@")) {
+    addNotification(`Team Chat mention from ${currentUser.name}: "${text}"`);
+  }
+
+  input.value = "";
+  saveAll();
+}
+
+function addNotification(text) {
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  notifications.unshift({ text, time: timeStr });
+}
+
+function renderNotifications() {
+  document.getElementById("notif-count").innerText = notifications.length;
+  const list = document.getElementById("notif-list");
+  list.innerHTML = notifications.length
+    ? notifications.map(n => `<li><strong>${n.time}:</strong> ${n.text}</li>`).join("")
+    : "<li>No new alerts</li>";
+}
+
+function toggleNotifications() {
+  document.getElementById("notif-panel").classList.toggle("hidden");
+}
+
+function clearNotifications() {
+  notifications = [];
+  saveAll();
+}
